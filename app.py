@@ -19,9 +19,6 @@ README for full results and methodology, including honest reporting of a mix-in
 experiment that looked good but was likely inflated by data leakage.
 """
 
-HIDE_FOOTER_CSS = "footer { display: none !important; }"
-
-
 def classify(image):
     if image is None:
         return None
@@ -35,9 +32,11 @@ demo = gr.Interface(
     title="Real vs. AI-Generated Face Detector",
     description=DESCRIPTION,
     flagging_mode="never",
-    css=HIDE_FOOTER_CSS,
-    show_api=False,
 )
 
 if __name__ == "__main__":
-    demo.launch(server_name="0.0.0.0", server_port=int(os.environ.get("PORT", 7860)))
+    demo.launch(
+        server_name="0.0.0.0",
+        server_port=int(os.environ.get("PORT", 7860)),
+        footer_links=[],
+    )
