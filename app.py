@@ -17,14 +17,9 @@ dataset (StyleGAN-generated fakes + real faces), with additional data augmentati
 image generators the model was never trained on, such as diffusion models. See the
 README for full results and methodology, including honest reporting of a mix-in
 experiment that looked good but was likely inflated by data leakage.
-
-**Scope:** built for photorealistic face photos (real photos vs. GAN/diffusion-generated
-photos). Illustrations, paintings, and stylized digital art are out of scope and will
-give unreliable results.
-
-**Note:** This is a research/portfolio project, not a forensic tool. Predictions can
-be wrong, especially on generators very different from the ones seen during training.
 """
+
+HIDE_FOOTER_CSS = "footer { display: none !important; }"
 
 
 def classify(image):
@@ -40,6 +35,8 @@ demo = gr.Interface(
     title="Real vs. AI-Generated Face Detector",
     description=DESCRIPTION,
     flagging_mode="never",
+    css=HIDE_FOOTER_CSS,
+    show_api=False,
 )
 
 if __name__ == "__main__":
