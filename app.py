@@ -4,7 +4,7 @@ import os
 
 import gradio as gr
 
-from model import load_model, predict
+from model import load_model, open_image, predict
 
 model = load_model()
 
@@ -19,15 +19,26 @@ README for full results and methodology, including honest reporting of a mix-in
 experiment that looked good but was likely inflated by data leakage.
 """
 
-def classify(image):
-    if image is None:
+def classify(image_path):
+    if image_path is None:
         return None
-    return predict(model, image)
+    try:
+        image = open_image(image_path)
+    except ValueError as e:
+        raise gr.Error(str(e))
+    except Exception:
+        raise gr.Error("Could not read that file as an image.")
+    try:
+        return predict(model, image)
+    finally:
+        image.close()
 
 
 demo = gr.Interface(
     fn=classify,
-    inputs=gr.Image(type="pil", label="Upload a face image"),
+    # filepath (not "pil"): Gradio would otherwise decode the full-size image itself,
+    # and the 512MB instance can't afford the extra copy.
+    inputs=gr.Image(type="filepath", label="Upload a face image"),
     outputs=gr.Label(num_top_classes=2, label="Prediction"),
     title="Real vs. AI-Generated Face Detector",
     description=DESCRIPTION,
@@ -39,4 +50,6 @@ if __name__ == "__main__":
         server_name="0.0.0.0",
         server_port=int(os.environ.get("PORT", 7860)),
         footer_links=[],
+        max_file_size="20mb",
+        ssr_mode=False,
     )
