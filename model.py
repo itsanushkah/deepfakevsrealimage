@@ -38,7 +38,17 @@ MAX_FULL_DECODE_PIXELS = 25_000_000
 # JPEGs above this many pixels are decoded at reduced size to bound memory.
 DRAFT_ABOVE_PIXELS = 12_000_000
 
+# Inputs whose luminance standard deviation (0-255 scale, measured on the resized
+# 224x224 image) falls below this are treated as flat/blank and rejected. A ReLU
+# network extrapolates to huge logits far from its training data, so a flat image
+# can come back as "Real, 100%" even though there is nothing to analyze.
+MIN_LUMA_STD = 10.0
+
 DEVICE = torch.device("cpu")
+
+
+class UnusableImageError(ValueError):
+    """Raised when an image is valid but has nothing meaningful to classify."""
 
 
 class _BasicBlock(nn.Module):
@@ -122,19 +132,39 @@ def open_image(path: str) -> Image.Image:
     return img
 
 
-def _to_tensor(image: Image.Image) -> torch.Tensor:
+def _resize(image: Image.Image) -> np.ndarray:
+    """Return the model input as a uint8 (224, 224, 3) array."""
     if image.mode != "RGB":
         image = image.convert("RGB")
     image = image.resize((INPUT_SIZE, INPUT_SIZE), Image.BILINEAR)
-    arr = np.asarray(image, dtype=np.float32).transpose(2, 0, 1) / 255.0
+    return np.asarray(image)
+
+
+def _is_flat(rgb: np.ndarray) -> bool:
+    luma = rgb[..., 0] * 0.299 + rgb[..., 1] * 0.587 + rgb[..., 2] * 0.114
+    return float(luma.std()) < MIN_LUMA_STD
+
+
+def _to_tensor(rgb: np.ndarray) -> torch.Tensor:
+    arr = rgb.astype(np.float32).transpose(2, 0, 1) / 255.0
     arr = (arr - IMAGENET_MEAN) / IMAGENET_STD
     return torch.from_numpy(np.ascontiguousarray(arr)).unsqueeze(0)
 
 
 @torch.inference_mode()
 def predict(model: nn.Module, image: Image.Image) -> dict:
-    """Run inference on a PIL image, returning {display_label: probability}."""
-    logits = model(_to_tensor(image).to(DEVICE))
+    """Run inference on a PIL image, returning {display_label: probability}.
+
+    Raises UnusableImageError for flat/blank images, which the classifier cannot
+    meaningfully judge.
+    """
+    rgb = _resize(image)
+    if _is_flat(rgb):
+        raise UnusableImageError(
+            "This image is almost a single flat color, so there is nothing to "
+            "analyze. Please upload a photo of a face."
+        )
+    logits = model(_to_tensor(rgb).to(DEVICE))
     probs = torch.softmax(logits, dim=1)[0]
 
     return {

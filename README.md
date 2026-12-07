@@ -134,6 +134,10 @@ HfApi().upload_folder(
   photos. Illustrations, paintings, and stylized digital art are out of distribution
   and give unreliable predictions (this isn't a defect so much as a reminder that the
   model was never shown non-photorealistic images during training).
+- The classifier has no "not a face" class, so it can return a confident verdict on
+  any input. Flat or blank images (near-zero pixel variation) are rejected before
+  inference with an error message, but other non-face inputs (animals, landscapes,
+  etc.) are still classified and the confidence should be ignored.
 - Trained and evaluated on frontal, relatively high-quality face crops; performance
   on low-quality, occluded, or non-frontal faces is untested.
 - Evaluated against StyleGAN and Stable Diffusion outputs only — accuracy on other

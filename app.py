@@ -4,7 +4,7 @@ import os
 
 import gradio as gr
 
-from model import load_model, open_image, predict
+from model import UnusableImageError, load_model, open_image, predict
 
 model = load_model()
 
@@ -30,6 +30,8 @@ def classify(image_path):
         raise gr.Error("Could not read that file as an image.")
     try:
         return predict(model, image)
+    except UnusableImageError as e:
+        raise gr.Error(str(e))
     finally:
         image.close()
 
