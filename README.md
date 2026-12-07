@@ -17,6 +17,8 @@ family seen during training*.
 
 Try it: upload a face image and get a real/fake prediction with confidence scores.
 
+**Headline result:** the baseline reached 94% validation accuracy on StyleGAN faces, dropping to 69.6% on unseen Stable Diffusion faces, a 24-point generalization gap. Adding data augmentation (blur, color jitter, sharpness, random erasing) recovered accuracy to 79.5% on the same unseen diffusion test set, a ~10-point gain with no data leakage.
+
 ## Project story
 
 Deepfake/AI-face detectors are notorious for overfitting to the specific generator
